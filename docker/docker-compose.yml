@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: uniformlink-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: uniformlink
+      MYSQL_USER: uniformlink_user
+      MYSQL_PASSWORD: uniformlink_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ../docs/database_schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - uniformlink-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: uniformlink-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/uniformlink
+      SPRING_DATASOURCE_USERNAME: uniformlink_user
+      SPRING_DATASOURCE_PASSWORD: uniformlink_password
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      APP_JWT_SECRET: uniformlink_secret_key_change_in_production_with_min_256_bits_randomness
+      APP_JWT_EXPIRATION: 86400000
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - uniformlink-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: uniformlink-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - uniformlink-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+
+networks:
+  uniformlink-network:
+    driver: bridge

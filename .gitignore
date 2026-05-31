@@ -1,0 +1,17 @@
+.idea/
+.DS_Store
+*.iml
+*.log
+target/
+node_modules/
+dist/
+build/
+.env
+.env.local
+*.jar
+*.class
+.gradle/
+*.swp
+*.swo
+*~
+.vscode/
